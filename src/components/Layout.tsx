@@ -14,6 +14,7 @@ import {
   Moon,
   Sun,
   LayoutDashboard,
+  Dumbbell,
 } from 'lucide-react'
 import { usePlanner } from '@/context/PlannerContext'
 import { getTodayKey, calculateHabitStreak } from '@/types/planner'
@@ -87,6 +88,12 @@ export default function Layout({ children }: LayoutProps) {
       active: location.pathname === '/calendario',
     },
     {
+      to: '/treino',
+      label: 'Treino',
+      icon: Dumbbell,
+      active: location.pathname === '/treino',
+    },
+    {
       to: '/configuracoes',
       label: 'Configurações',
       icon: Settings,
@@ -100,6 +107,8 @@ export default function Layout({ children }: LayoutProps) {
         return 'Visão do Dia'
       case '/calendario':
         return 'Calendário Semanal'
+      case '/treino':
+        return 'Treino'
       case '/configuracoes':
         return 'Configurações'
       default:
