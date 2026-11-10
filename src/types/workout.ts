@@ -6,6 +6,13 @@ export interface Exercise {
   id: string
   name: string
   muscle: string
+  /** exercício isolado (monoarticular) — usado na sugestão de faixa 10-15 */
+  isolated?: boolean
+}
+
+export interface RepRange {
+  min: number
+  max: number
 }
 
 export interface WorkoutDay {
@@ -20,8 +27,10 @@ export interface WorkoutDay {
 }
 
 export const SETS_PER_EXERCISE = 3
-export const REP_MIN = 6
-export const REP_MAX = 8
+/** Faixa do plano original: 6-8 em tudo */
+export const DEFAULT_RANGE: RepRange = { min: 6, max: 8 }
+/** Sugestão para isolados */
+export const ISOLATED_RANGE: RepRange = { min: 10, max: 15 }
 
 export const WORKOUT_PLAN: WorkoutDay[] = [
   {
@@ -32,12 +41,12 @@ export const WORKOUT_PLAN: WorkoutDay[] = [
     title: 'Peito, ombro e tríceps',
     subtitle: 'Peito · Ombro · Tríceps',
     exercises: [
-      { id: 'crucifixo-maquina', name: 'Crucifixo na máquina', muscle: 'Peito' },
+      { id: 'crucifixo-maquina', name: 'Crucifixo na máquina', muscle: 'Peito', isolated: true },
       { id: 'supino-inclinado', name: 'Supino inclinado', muscle: 'Peito sup.' },
-      { id: 'elevacao-frontal', name: 'Elevação frontal', muscle: 'Ombro' },
-      { id: 'elevacao-lateral', name: 'Elevação lateral', muscle: 'Ombro' },
-      { id: 'triceps-corda', name: 'Tríceps corda', muscle: 'Tríceps' },
-      { id: 'triceps-frances', name: 'Tríceps francês', muscle: 'Tríceps' },
+      { id: 'elevacao-frontal', name: 'Elevação frontal', muscle: 'Ombro', isolated: true },
+      { id: 'elevacao-lateral', name: 'Elevação lateral', muscle: 'Ombro', isolated: true },
+      { id: 'triceps-corda', name: 'Tríceps corda', muscle: 'Tríceps', isolated: true },
+      { id: 'triceps-frances', name: 'Tríceps francês', muscle: 'Tríceps', isolated: true },
     ],
   },
   {
@@ -51,9 +60,9 @@ export const WORKOUT_PLAN: WorkoutDay[] = [
       { id: 'remada-unilateral', name: 'Remada unilateral', muscle: 'Costas' },
       { id: 'puxada-supinada', name: 'Puxada supinada', muscle: 'Dorsal' },
       { id: 'remada-baixa-barra', name: 'Remada baixa com barra', muscle: 'Costas' },
-      { id: 'encolhimento', name: 'Encolhimento', muscle: 'Trapézio' },
-      { id: 'rosca-martelo', name: 'Rosca martelo', muscle: 'Bíceps' },
-      { id: 'rosca-scott', name: 'Rosca scott', muscle: 'Bíceps' },
+      { id: 'encolhimento', name: 'Encolhimento', muscle: 'Trapézio', isolated: true },
+      { id: 'rosca-martelo', name: 'Rosca martelo', muscle: 'Bíceps', isolated: true },
+      { id: 'rosca-scott', name: 'Rosca scott', muscle: 'Bíceps', isolated: true },
     ],
   },
   {
@@ -66,10 +75,15 @@ export const WORKOUT_PLAN: WorkoutDay[] = [
     exercises: [
       { id: 'rdl', name: 'RDL', muscle: 'Posterior' },
       { id: 'leg-press', name: 'Leg press', muscle: 'Quadríceps' },
-      { id: 'cadeira-flexora', name: 'Cadeira flexora', muscle: 'Posterior' },
-      { id: 'cadeira-extensora', name: 'Cadeira extensora', muscle: 'Quadríceps' },
+      { id: 'cadeira-flexora', name: 'Cadeira flexora', muscle: 'Posterior', isolated: true },
+      { id: 'cadeira-extensora', name: 'Cadeira extensora', muscle: 'Quadríceps', isolated: true },
       { id: 'elevacao-pelvica', name: 'Elevação pélvica', muscle: 'Glúteo' },
-      { id: 'panturrilha-sentado', name: 'Panturrilha sentado', muscle: 'Panturrilha' },
+      {
+        id: 'panturrilha-sentado',
+        name: 'Panturrilha sentado',
+        muscle: 'Panturrilha',
+        isolated: true,
+      },
     ],
   },
   {
@@ -92,9 +106,19 @@ export const WORKOUT_PLAN: WorkoutDay[] = [
       { id: 'supino-reto', name: 'Supino reto', muscle: 'Peito' },
       { id: 'desenvolvimento', name: 'Desenvolvimento', muscle: 'Ombro' },
       { id: 'puxada-aberta', name: 'Puxada aberta', muscle: 'Dorsal' },
-      { id: 'rosca-banco-inclinado', name: 'Rosca no banco inclinado', muscle: 'Bíceps' },
-      { id: 'triceps-testa', name: 'Tríceps testa', muscle: 'Tríceps' },
-      { id: 'elevacao-lateral-polia', name: 'Elevação lateral na polia', muscle: 'Ombro' },
+      {
+        id: 'rosca-banco-inclinado',
+        name: 'Rosca no banco inclinado',
+        muscle: 'Bíceps',
+        isolated: true,
+      },
+      { id: 'triceps-testa', name: 'Tríceps testa', muscle: 'Tríceps', isolated: true },
+      {
+        id: 'elevacao-lateral-polia',
+        name: 'Elevação lateral na polia',
+        muscle: 'Ombro',
+        isolated: true,
+      },
     ],
   },
   {
@@ -105,8 +129,8 @@ export const WORKOUT_PLAN: WorkoutDay[] = [
     title: 'Inferior completo',
     subtitle: 'Inferior completo',
     exercises: [
-      { id: 'cadeira-abdutora', name: 'Cadeira abdutora', muscle: 'Glúteo' },
-      { id: 'cadeira-adutora', name: 'Cadeira adutora', muscle: 'Adutores' },
+      { id: 'cadeira-abdutora', name: 'Cadeira abdutora', muscle: 'Glúteo', isolated: true },
+      { id: 'cadeira-adutora', name: 'Cadeira adutora', muscle: 'Adutores', isolated: true },
       { id: 'afundo-smith', name: 'Afundo no smith', muscle: 'Quad. · Glúteo' },
       { id: 'stiff', name: 'Stiff', muscle: 'Posterior' },
       {
@@ -118,6 +142,7 @@ export const WORKOUT_PLAN: WorkoutDay[] = [
         id: 'panturrilha-perna-esticada',
         name: 'Panturrilha com perna esticada',
         muscle: 'Panturrilha',
+        isolated: true,
       },
     ],
   },
@@ -172,6 +197,8 @@ export interface WorkoutData {
   sessions: Record<string, SessionLog>
   cardioOption: CardioOption
   restSeconds: number
+  /** exerciseId -> faixa personalizada (ausente = DEFAULT_RANGE) */
+  repRanges: Record<string, RepRange>
 }
 
 export function getPlanForWeekday(weekday: number): WorkoutDay {
@@ -190,25 +217,43 @@ export function emptySets(): SetLog[] {
  * Dupla progressão: se todas as séries da última sessão bateram o topo da faixa (8 reps)
  * com a mesma carga, sugere aumentar a carga. Se alguma ficou abaixo de 6, sugere manter/reduzir.
  */
-export function progressionHint(sets: SetLog[] | undefined): {
+export function progressionHint(
+  sets: SetLog[] | undefined,
+  range: RepRange,
+): {
   kind: 'subir' | 'manter' | 'reduzir'
   text: string
 } | null {
   if (!sets) return null
   const done = sets.filter((s) => s.done && s.reps != null && s.weight != null)
   if (done.length === 0) return null
-  const allTop = done.length === SETS_PER_EXERCISE && done.every((s) => (s.reps ?? 0) >= REP_MAX)
-  const anyBelow = done.some((s) => (s.reps ?? 0) < REP_MIN)
+  const allTop = done.length === SETS_PER_EXERCISE && done.every((s) => (s.reps ?? 0) >= range.max)
+  const anyBelow = done.some((s) => (s.reps ?? 0) < range.min)
   const maxW = Math.max(...done.map((s) => s.weight ?? 0))
   if (allTop)
     return {
       kind: 'subir',
-      text: `Bateu ${REP_MAX} reps em tudo — suba a carga (acima de ${maxW} kg)`,
+      text: `Bateu ${range.max} reps em tudo — suba a carga (acima de ${maxW} kg)`,
     }
   if (anyBelow)
     return {
       kind: 'reduzir',
-      text: `Ficou abaixo de ${REP_MIN} reps — mantenha ou reduza ${maxW} kg`,
+      text: `Ficou abaixo de ${range.min} reps — mantenha ou reduza ${maxW} kg`,
     }
   return { kind: 'manter', text: `Mantenha ${maxW} kg e busque mais reps` }
+}
+
+export const ALL_EXERCISES: Exercise[] = WORKOUT_PLAN.flatMap((d) => d.exercises)
+
+/** Compostos 6-8, isolados 10-15 */
+export function suggestedRanges(): Record<string, RepRange> {
+  return Object.fromEntries(
+    ALL_EXERCISES.map((e) => [e.id, e.isolated ? ISOLATED_RANGE : DEFAULT_RANGE]),
+  )
+}
+
+export function sanitizeRange(min: number, max: number): RepRange {
+  const lo = Math.max(1, Math.min(50, Math.round(min)))
+  const hi = Math.max(1, Math.min(50, Math.round(max)))
+  return lo <= hi ? { min: lo, max: hi } : { min: hi, max: lo }
 }

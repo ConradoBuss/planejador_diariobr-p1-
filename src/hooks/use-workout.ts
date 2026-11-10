@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   type CardioOption,
+  type RepRange,
+  DEFAULT_RANGE,
   type SessionLog,
   type SetLog,
   type WorkoutData,
@@ -15,6 +17,7 @@ const DEFAULT_DATA: WorkoutData = {
   sessions: {},
   cardioOption: 'curto',
   restSeconds: 120,
+  repRanges: {},
 }
 
 function load(): WorkoutData {
@@ -26,6 +29,7 @@ function load(): WorkoutData {
       sessions: parsed.sessions ?? {},
       cardioOption: parsed.cardioOption === 'longo' ? 'longo' : 'curto',
       restSeconds: typeof parsed.restSeconds === 'number' ? parsed.restSeconds : 120,
+      repRanges: parsed.repRanges ?? {},
     }
   } catch {
     return DEFAULT_DATA
@@ -96,6 +100,22 @@ export function useWorkout() {
     setData((prev) => ({ ...prev, restSeconds }))
   }, [])
 
+  const getRange = useCallback(
+    (exerciseId: string): RepRange => data.repRanges[exerciseId] ?? DEFAULT_RANGE,
+    [data.repRanges],
+  )
+
+  const setRange = useCallback((exerciseId: string, range: RepRange | null) => {
+    setData((prev) => {
+      const { [exerciseId]: _old, ...rest } = prev.repRanges
+      return { ...prev, repRanges: range ? { ...rest, [exerciseId]: range } : rest }
+    })
+  }, [])
+
+  const setAllRanges = useCallback((repRanges: Record<string, RepRange>) => {
+    setData((prev) => ({ ...prev, repRanges }))
+  }, [])
+
   /** Última sessão anterior a `beforeDate` em que o exercício teve séries concluídas */
   const getLastSets = useCallback(
     (exerciseId: string, beforeDate: string): { date: string; sets: SetLog[] } | null => {
@@ -121,5 +141,8 @@ export function useWorkout() {
     setCardioOption,
     setRestSeconds,
     getLastSets,
+    getRange,
+    setRange,
+    setAllRanges,
   }
 }

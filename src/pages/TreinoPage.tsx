@@ -19,14 +19,17 @@ import {
 import { useWorkout } from '@/hooks/use-workout'
 import {
   CARDIO_OPTIONS,
-  REP_MAX,
-  REP_MIN,
+  DEFAULT_RANGE,
+  ISOLATED_RANGE,
+  type RepRange,
   SETS_PER_EXERCISE,
   WORKOUT_PLAN,
   type CardioOption,
   type WorkoutDay,
   emptySets,
   progressionHint,
+  sanitizeRange,
+  suggestedRanges,
 } from '@/types/workout'
 import { getTodayKey } from '@/types/planner'
 
@@ -61,7 +64,11 @@ export default function TreinoPage() {
     setCardioOption,
     setRestSeconds,
     getLastSets,
+    getRange,
+    setRange,
+    setAllRanges,
   } = useWorkout()
+  const [editingRange, setEditingRange] = useState<string | null>(null)
 
   const todayKey = getTodayKey()
   const [selectedWeekday, setSelectedWeekday] = useState<number>(new Date().getDay())
@@ -119,6 +126,14 @@ export default function TreinoPage() {
     (acc, ex) => acc + (session?.sets[ex.id]?.filter((s) => s.done).length ?? 0),
     0,
   )
+  const dayRanges = day.exercises.map((ex) => getRange(ex.id))
+  const uniqueRanges = [...new Set(dayRanges.map((r) => `${r.min}-${r.max}`))]
+  const rangeLabel = uniqueRanges.length === 1 ? uniqueRanges[0] : 'faixa própria de'
+  const usingSuggestion = Object.entries(suggestedRanges()).every(([id, r]) => {
+    const cur = getRange(id)
+    return cur.min === r.min && cur.max === r.max
+  })
+  const usingOriginal = Object.keys(data.repRanges).length === 0
   const progress = totalSets > 0 ? Math.round((doneSets / totalSets) * 100) : 0
 
   return (
@@ -210,11 +225,13 @@ export default function TreinoPage() {
           finished={!!session?.finished}
           onToggleFinished={() => setFinished(dayDate, day.tag, !session?.finished)}
           onReset={() => resetSession(dayDate)}
+          rangeLabel={rangeLabel}
         >
           {day.exercises.map((ex, i) => {
             const sets = session?.sets[ex.id] ?? emptySets()
             const last = getLastSets(ex.id, dayDate)
-            const hint = progressionHint(last?.sets)
+            const range = getRange(ex.id)
+            const hint = progressionHint(last?.sets, range)
             return (
               <div key={ex.id} className="py-4">
                 <div className="flex items-baseline gap-4">
@@ -225,7 +242,31 @@ export default function TreinoPage() {
                   <span className="font-mono text-[11px] tracking-[0.15em] uppercase text-white/50 text-right">
                     {ex.muscle}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingRange(editingRange === ex.id ? null : ex.id)}
+                    aria-label={`Editar faixa de repetições de ${ex.name}`}
+                    className={`shrink-0 font-mono text-[11px] rounded-full border px-2.5 py-1 transition-colors ${
+                      editingRange === ex.id
+                        ? 'border-[#6b8cff] bg-[#6b8cff] text-[#0a0b14]'
+                        : 'border-white/20 text-[#8aa4ff] hover:border-white/50'
+                    }`}
+                  >
+                    {range.min}-{range.max}
+                  </button>
                 </div>
+
+                {editingRange === ex.id && (
+                  <RangeEditor
+                    range={range}
+                    isolated={!!ex.isolated}
+                    onSave={(r) => {
+                      setRange(ex.id, r)
+                      setEditingRange(null)
+                    }}
+                    onCancel={() => setEditingRange(null)}
+                  />
+                )}
 
                 {hint && (
                   <p
@@ -269,7 +310,7 @@ export default function TreinoPage() {
                           label="reps"
                           value={s.reps}
                           placeholder={
-                            prev?.reps != null ? String(prev.reps) : `${REP_MIN}-${REP_MAX}`
+                            prev?.reps != null ? String(prev.reps) : `${range.min}-${range.max}`
                           }
                           disabled={isFuture}
                           step={1}
@@ -297,9 +338,9 @@ export default function TreinoPage() {
                         >
                           <Check className="h-4 w-4" />
                         </button>
-                        {s.done && s.reps != null && (s.reps < REP_MIN || s.reps > REP_MAX) && (
+                        {s.done && s.reps != null && (s.reps < range.min || s.reps > range.max) && (
                           <span className="text-[11px] text-amber-400 font-mono">
-                            {s.reps < REP_MIN ? 'abaixo da faixa' : 'acima — suba carga'}
+                            {s.reps < range.min ? 'abaixo da faixa' : 'acima — suba carga'}
                           </span>
                         )}
                       </div>
@@ -376,6 +417,31 @@ export default function TreinoPage() {
           </div>
         </section>
 
+        {/* ---------- FAIXAS DE REPETIÇÃO ---------- */}
+        <section className="rounded-3xl border border-white/10 bg-white/[0.02] p-5 sm:p-6 space-y-3">
+          <div className="flex items-center gap-3">
+            <Dumbbell className="h-5 w-5 text-[#8aa4ff]" />
+            <span className="text-sm text-white/80">Faixas de repetição</span>
+          </div>
+          <p className="text-xs text-white/50">
+            Toque no número ao lado de cada exercício (ex.: <span className="font-mono">6-8</span>)
+            para mudar a faixa só dele. A sugestão de carga usa a faixa de cada exercício. Ou
+            aplique uma predefinição:
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PresetBtn active={usingOriginal} onClick={() => setAllRanges({})}>
+              Plano original · tudo {DEFAULT_RANGE.min}-{DEFAULT_RANGE.max}
+            </PresetBtn>
+            <PresetBtn
+              active={!usingOriginal && usingSuggestion}
+              onClick={() => setAllRanges(suggestedRanges())}
+            >
+              Compostos {DEFAULT_RANGE.min}-{DEFAULT_RANGE.max} · isolados {ISOLATED_RANGE.min}-
+              {ISOLATED_RANGE.max}
+            </PresetBtn>
+          </div>
+        </section>
+
         {/* ---------- CONFIG DESCANSO ---------- */}
         <section className="rounded-3xl border border-white/10 bg-white/[0.02] p-5 sm:p-6 flex flex-wrap items-center gap-3">
           <Timer className="h-5 w-5 text-[#8aa4ff]" />
@@ -449,6 +515,7 @@ function DaySection({
   finished,
   onToggleFinished,
   onReset,
+  rangeLabel,
   children,
 }: {
   day: WorkoutDay
@@ -460,6 +527,7 @@ function DaySection({
   finished: boolean
   onToggleFinished: () => void
   onReset: () => void
+  rangeLabel: string
   children: React.ReactNode
 }) {
   const off = day.tag === 'OFF'
@@ -515,10 +583,7 @@ function DaySection({
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <Pill>
               <b className="text-[#8aa4ff]">{SETS_PER_EXERCISE}</b> séries ×{' '}
-              <b className="text-[#8aa4ff]">
-                {REP_MIN}-{REP_MAX}
-              </b>{' '}
-              repetições
+              <b className="text-[#8aa4ff]">{rangeLabel}</b> repetições
             </Pill>
             <div className="ml-auto flex gap-2">
               <button
@@ -546,6 +611,120 @@ function DaySection({
         </>
       )}
     </section>
+  )
+}
+
+function RangeEditor({
+  range,
+  isolated,
+  onSave,
+  onCancel,
+}: {
+  range: RepRange
+  isolated: boolean
+  onSave: (r: RepRange | null) => void
+  onCancel: () => void
+}) {
+  const [min, setMin] = useState(String(range.min))
+  const [max, setMax] = useState(String(range.max))
+  const quick: RepRange[] = [
+    { min: 4, max: 6 },
+    { min: 6, max: 8 },
+    { min: 8, max: 12 },
+    { min: 10, max: 15 },
+    { min: 12, max: 20 },
+  ]
+  const save = () => {
+    const lo = Number(min)
+    const hi = Number(max)
+    if (!Number.isFinite(lo) || !Number.isFinite(hi) || lo <= 0 || hi <= 0) return
+    onSave(sanitizeRange(lo, hi))
+  }
+  const inputCls =
+    'h-10 w-16 rounded-xl border border-white/15 bg-white/[0.04] px-3 font-mono text-sm text-white focus:outline-none focus:border-[#6b8cff]'
+  return (
+    <div className="ml-10 mt-3 rounded-2xl border border-[#6b8cff]/40 bg-[#6b8cff]/5 p-3 space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {quick.map((q) => (
+          <button
+            key={`${q.min}-${q.max}`}
+            type="button"
+            onClick={() => onSave(q)}
+            className={`font-mono text-xs rounded-full border px-2.5 py-1 ${
+              q.min === range.min && q.max === range.max
+                ? 'border-[#6b8cff] bg-[#6b8cff] text-[#0a0b14]'
+                : 'border-white/20 text-white/70 hover:border-white/50'
+            }`}
+          >
+            {q.min}-{q.max}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          aria-label="Mínimo de repetições"
+          inputMode="numeric"
+          value={min}
+          onChange={(e) => setMin(e.target.value)}
+          className={inputCls}
+        />
+        <span className="text-white/40">a</span>
+        <input
+          aria-label="Máximo de repetições"
+          inputMode="numeric"
+          value={max}
+          onChange={(e) => setMax(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+          className={inputCls}
+        />
+        <button
+          type="button"
+          onClick={save}
+          className="rounded-full bg-[#6b8cff] text-[#0a0b14] px-4 py-2 text-sm font-semibold"
+        >
+          Salvar
+        </button>
+        <button
+          type="button"
+          onClick={() => onSave(null)}
+          className="text-xs text-white/50 underline"
+        >
+          voltar ao plano ({DEFAULT_RANGE.min}-{DEFAULT_RANGE.max})
+        </button>
+        <button type="button" onClick={onCancel} className="text-xs text-white/50 underline">
+          cancelar
+        </button>
+      </div>
+      {isolated && (
+        <p className="text-[11px] text-white/40">
+          Exercício isolado: faixas mais altas (10-15) costumam funcionar melhor que 6-8.
+        </p>
+      )}
+    </div>
+  )
+}
+
+function PresetBtn({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean
+  onClick: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`font-mono text-xs rounded-full border px-3 py-1.5 ${
+        active
+          ? 'border-[#6b8cff] bg-[#6b8cff] text-[#0a0b14]'
+          : 'border-white/20 text-white/70 hover:border-white/50'
+      }`}
+    >
+      {children}
+    </button>
   )
 }
 
