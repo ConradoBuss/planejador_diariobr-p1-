@@ -6,6 +6,7 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import Index from './pages/Index'
 import CalendarPage from './pages/CalendarPage'
 import SettingsPage from './pages/SettingsPage'
+import WorkoutPage from './pages/WorkoutPage'
 import NotFound from './pages/NotFound'
 import Layout from './components/Layout'
 import { PlannerProvider } from './context/PlannerContext'
@@ -23,6 +24,7 @@ const App = () => (
           <Route element={<Layout />}>
             <Route path="/" element={<Index />} />
             <Route path="/calendario" element={<CalendarPage />} />
+            <Route path="/treino" element={<WorkoutPage />} />
             <Route path="/configuracoes" element={<SettingsPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
